@@ -100,6 +100,7 @@ class CtaCteDetalle extends Component
 
         // Crear pago de ingreso
         $pago = Pago::create([
+            'registrado_por_user_id' => Auth::id(),
             'in_out' => 'in',
             'factura_id' => $factura->id,
             'cliente_id' => $this->clienteId,

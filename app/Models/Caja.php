@@ -14,6 +14,8 @@ class Caja extends Model
     protected $fillable = [
         'estado',
         'cajero_id',
+        'abierta_por_user_id',
+        'cerrada_por_user_id',
         'monto_inicial',
         'sucursal_id',
         'banco_id',
@@ -27,6 +29,16 @@ class Caja extends Model
         'cuenta_corriente',
         'observaciones',
     ];
+
+    public function abiertaPor()
+    {
+        return $this->belongsTo(User::class, 'abierta_por_user_id');
+    }
+
+    public function cerradaPor()
+    {
+        return $this->belongsTo(User::class, 'cerrada_por_user_id');
+    }
 
     public function bancos()
     {

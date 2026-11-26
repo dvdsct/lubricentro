@@ -177,7 +177,7 @@ class GestionOrdenPago extends Component
             'caja_id' => ($this->pagoMedioId == 2) ? $this->pagoCajaId : null,
             'code_op' => $this->pagoCodeOp,
             'concepto' => $this->pagoConcepto ?: ('Pago OP #' . $this->ordenPago->numero),
-        ]);
+        ], Auth::id());
 
         $this->closeModalPago();
         $this->cargarOrdenPago();

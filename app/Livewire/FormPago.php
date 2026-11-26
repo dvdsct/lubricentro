@@ -439,6 +439,7 @@ class FormPago extends Component
                 $est = $estadoPorMedio($medioId);
 
                 $p = Pago::create([
+                    'registrado_por_user_id' => Auth::id(),
                     'in_out' => 'out',
                     'factura_id' => $f->id,
                     'proveedor_id' => $this->proveedor,
@@ -506,6 +507,7 @@ class FormPago extends Component
         ]);
 
         $p = Pago::create([
+            'registrado_por_user_id' => Auth::id(),
             'in_out' => 'out',
             'factura_id' => $f->id,
             'proveedor_id' => $this->proveedor,
@@ -640,6 +642,7 @@ class FormPago extends Component
                 $registrarPagoOrden = function($medioId, $monto, $bancoId = null, $vencCheque = null, $nroChq = null, $codeOp = null) use ($f, $estadoPorMedio) {
                     $est = $estadoPorMedio($medioId);
                     $p = Pago::create([
+                        'registrado_por_user_id' => Auth::id(),
                         'in_out' => 'in',
                         'factura_id' => $f->id,
                         'cliente_id' => $this->cliente,
@@ -719,6 +722,7 @@ class FormPago extends Component
 
                     // Crear un Pago de Cuenta Corriente sin asociarlo a Caja
                     $p = Pago::create([
+                        'registrado_por_user_id' => Auth::id(),
                         'in_out' => 'in',
                         'factura_id' => $f->id,
                         'cliente_id' => $this->cliente,
@@ -772,6 +776,7 @@ class FormPago extends Component
                     ]);
 
                     $p = Pago::create([
+                        'registrado_por_user_id' => Auth::id(),
                         'in_out' => 'in',
                         'factura_id' => $f->id,
                         'cliente_id' => $this->cliente,
@@ -847,6 +852,7 @@ class FormPago extends Component
                     }
 
                     $p = Pago::create([
+                        'registrado_por_user_id' => Auth::id(),
                         'in_out' => 'in',
                         'factura_id' => $f->id,
                         'cliente_id' => $this->cliente,
@@ -892,6 +898,7 @@ class FormPago extends Component
                     ]);
 
                     $p = Pago::create([
+                        'registrado_por_user_id' => Auth::id(),
                         'in_out' => 'in',
                         'factura_id' => $f->id,
                         'cliente_id' => $this->cliente,
@@ -955,6 +962,7 @@ class FormPago extends Component
                         }
 
                         $p = Pago::create([
+                            'registrado_por_user_id' => Auth::id(),
                             'in_out' => 'in',
                             'factura_id' => $f->id,
                             'cliente_id' => $this->cliente,
@@ -1028,6 +1036,7 @@ class FormPago extends Component
 
 
                     $p = Pago::create([
+                        'registrado_por_user_id' => Auth::id(),
                         'in_out' => 'in',
                         'factura_id' => $f->id,
                         'cliente_id' => $this->cliente,

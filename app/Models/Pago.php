@@ -12,6 +12,7 @@ class Pago extends Model
 
     protected $fillable = [
         'factura_id',
+        'registrado_por_user_id',
         'orden_pago_id',
         'cliente_id',
         'proveedor_id',
@@ -24,6 +25,11 @@ class Pago extends Model
         'concepto',
         'in_out',
     ];
+
+    public function registradoPor()
+    {
+        return $this->belongsTo(User::class, 'registrado_por_user_id');
+    }
 
     public function facturas()
     {

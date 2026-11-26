@@ -119,6 +119,7 @@ class CompraCaja extends Component
         ]);
 
         $p = Pago::create([
+            'registrado_por_user_id' => Auth::id(),
             'factura_id' => $f->id,
             'proveedor_id' => '1',
             'in_out' => $this->inOut,

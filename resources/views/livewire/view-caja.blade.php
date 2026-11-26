@@ -9,6 +9,9 @@
             <span class="badge badge-light text-primary px-2 py-1"><i class="fas fa-check-circle text-success mr-1"></i> Caja Activa</span>
         </div>
     @endif
+    @if ($caja->estado == '500')
+        <p class="text-muted"><strong>Cerrada por</strong> {{ $caja->cerradaPor?->name ?? 'Sin registro' }}</p>
+    @endif
     <div class="row">
         <!-- NUEVO CARD DE ESTADISTICAS DE GASTOS -->
         <div class="col-12 col-sm-6 col-md-3">
@@ -68,7 +71,7 @@
                 <table class="table table-striped">
                     <thead style="background-color: #007bff; color: white;">
                         <tr>
-                            <th colspan="5" style="text-align: center; padding: 10px 0;">
+                            <th colspan="6" style="text-align: center; padding: 10px 0;">
                                 <h4 style="margin: 0;"> <strong>MOVIMIENTOS</strong> </h4>
                             </th>
                         </tr>
@@ -78,6 +81,7 @@
                         <th>Tipo</th>
                         <th>Medio de Pago</th>
                         <th>Concepto</th>
+                        <th>Registrado por</th>
                         <th>Monto</th>
                     </thead>
                     <tbody>
@@ -85,7 +89,8 @@
                             <td>{{ $caja->created_at->format('H:i') }} Hs.</td>
                             <td> <span class="badge badge-primary"> Apertura</span> </td>
                             <td>Efectivo</td>
-                            <td>Monto incial</td>
+                            <td>Monto inicial</td>
+                            <td>{{ $caja->abiertaPor?->name ?? 'Sin registro' }}</td>
                             <td>
                                 ${{ number_format((float)$montoInicial, 2, '.', '') }}
                             </td>
@@ -109,6 +114,7 @@
                                     </td>
                                     <td>{{ $p->medios->descripcion ?? $p->tipos->descripcion ?? '-' }}</td>
                                     <td>{{ $p->concepto ?? optional(optional($p->facturas)->pagos)->first()?->concepto }}</td>
+                                    <td>{{ $p->registradoPor?->name ?? 'Sin registro' }}</td>
                                     <td>
                                         $ {{ number_format(abs((float)$p->total), 2, '.', '') }}
                                         @if(optional($p->facturas)->orden_id)

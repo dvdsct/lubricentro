@@ -97,7 +97,7 @@ class ViewCaja extends Component
     public function pagos()
     {
         // Ordenar movimientos desde el más nuevo al más viejo
-        $this->pagos = $this->caja->pagos()->orderByDesc('created_at')->get();
+        $this->pagos = $this->caja->pagos()->with('registradoPor')->orderByDesc('created_at')->get();
     }
 
     // _____________________________________________________________
@@ -122,6 +122,7 @@ class ViewCaja extends Component
             'cuenta_corriente' => $this->pagosCtaCte,
 
             'observaciones' => $observaciones,
+            'cerrada_por_user_id' => Auth::id(),
             'estado' => '500',
         ]);
         redirect('venta');
@@ -130,7 +131,7 @@ class ViewCaja extends Component
     public function render()
     {
         // Ordenar movimientos desde el más nuevo al más viejo
-        $this->pagos = $this->caja->pagos()->orderByDesc('created_at')->get();
+        $this->pagos = $this->caja->pagos()->with('registradoPor')->orderByDesc('created_at')->get();
         $this->venta = $this->caja->pagos->filter(function ($pago) {
             return $pago->in_out != 'out';
         })->sum('total');

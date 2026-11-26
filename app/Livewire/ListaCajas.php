@@ -86,7 +86,8 @@ class ListaCajas extends Component
                 $this->caja->update([
                     'monto_inicial' => $this->montoInicial,
                     'banco_id' => $this->bancoId,
-                    'estado' => '200'
+                    'abierta_por_user_id' => Auth::id(),
+                    'estado' => '200',
                 ]);
 
                 redirect('venta/' . $this->caja->id);

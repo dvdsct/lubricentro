@@ -150,9 +150,9 @@ class ProveedorCtaCteService
     /**
      * Registrar Pago Realizado (Fase 5)
      */
-    public function registrarPago(OrdenPago $ordenPago, array $pagoData): Pago
+    public function registrarPago(OrdenPago $ordenPago, array $pagoData, ?int $registradoPorUserId = null): Pago
     {
-        return DB::transaction(function () use ($ordenPago, $pagoData) {
+        return DB::transaction(function () use ($ordenPago, $pagoData, $registradoPorUserId) {
             $monto = floatval($pagoData['monto']);
             $fecha = $pagoData['fecha'] ?? Carbon::today();
             $medioPagoId = $pagoData['medio_pago_id'] ?? 2; // 2 efectivo
@@ -162,6 +162,7 @@ class ProveedorCtaCteService
 
             // 1. Crear el registro de Pago (egreso)
             $pago = Pago::create([
+                'registrado_por_user_id' => $registradoPorUserId,
                 'factura_id' => $ordenPago->items->first()?->factura_id ?? 1,
                 'orden_pago_id' => $ordenPago->id,
                 'proveedor_id' => $ordenPago->proveedor_id,
