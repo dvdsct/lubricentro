@@ -1,5 +1,7 @@
 /.phpunit.cache
+/app/Console/Commands/ImportarClientesOrdenes.php
 /node_modules
+/outputs/
 /public/build
 /public/hot
 /public/storage

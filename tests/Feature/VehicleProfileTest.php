@@ -25,7 +25,6 @@ class VehicleProfileTest extends TestCase
             'version' => 'XEI 2.0',
             'año' => 2021,
             'modelo_vehiculo_id' => $modelo->id,
-            'marca_vehiculo_id' => $marca->id,
             'estado' => 1,
         ]);
 
@@ -47,7 +46,6 @@ class VehicleProfileTest extends TestCase
             'version' => 'SE',
             'año' => 2018,
             'modelo_vehiculo_id' => $modelo->id,
-            'marca_vehiculo_id' => $marca->id,
             'estado' => 1,
         ]);
 
@@ -55,6 +53,7 @@ class VehicleProfileTest extends TestCase
             ->call('openEditModal')
             ->assertSet('dominio', 'AB999CD')
             ->assertSet('color', 'Negro')
+            ->assertSet('marca_vehiculo_id', $marca->id)
             ->set('dominio', 'AC111DD')
             ->set('color', 'Rojo')
             ->set('año', 2022)

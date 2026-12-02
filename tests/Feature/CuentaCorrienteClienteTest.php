@@ -2,14 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Cajero;
 use App\Models\Cliente;
-use App\Models\Factura;
 use App\Models\Item;
 use App\Models\ItemsXOrden;
 use App\Models\ModeloVehiculo;
 use App\Models\Orden;
-use App\Models\Pago;
 use App\Models\PagoCtacte;
 use App\Models\Perfil;
 use App\Models\Persona;
@@ -25,6 +22,8 @@ use Tests\TestCase;
 
 class CuentaCorrienteClienteTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_lorena_seeder_crea_usuario_cajero_con_permisos_correctos(): void
     {
         $this->seed(LorenaCajeroSeeder::class);
@@ -61,8 +60,11 @@ class CuentaCorrienteClienteTest extends TestCase
 
     public function test_pago_con_cuenta_corriente_se_imputa_al_cliente_correcto(): void
     {
+        $this->seed(LorenaCajeroSeeder::class);
         $this->seed(\Database\Seeders\TipoFacturaSeed::class);
         $this->seed(\Database\Seeders\PagosSeeder::class);
+        $cajeroUser = User::where('email', 'lorena@test.com')->sole();
+        $sucursal = Sucursal::sole();
         $persona = Persona::create([
             'nombre' => 'Esteban',
             'apellido' => 'Quito',
@@ -97,7 +99,7 @@ class CuentaCorrienteClienteTest extends TestCase
         $orden = Orden::create([
             'cliente_id' => $cliente->id,
             'vehiculo_id' => $vehiculo->id,
-            'sucursal_id' => 1,
+            'sucursal_id' => $sucursal->id,
             'motivo' => 2,
             'estado' => 1,
         ]);
@@ -134,13 +136,13 @@ class CuentaCorrienteClienteTest extends TestCase
             'estado' => 1,
         ]);
 
-        $cajeroUser = User::where('email', 'lorena@test.com')->first();
-        $this->actingAs($cajeroUser);
-
-        Livewire::test(\App\Livewire\FormPago::class, ['orden' => $orden])
+        Livewire::actingAs($cajeroUser)->test(\App\Livewire\FormPago::class, ['orden' => $orden])
+            ->call('genPago', 'orden')
             ->set('medioPago', 4) // Cuenta corriente
             ->set('cliente', $cliente->id)
-            ->call('pagar');
+            ->call('pagar')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('ordenes.show', $orden));
 
         $pagoCta = PagoCtacte::where('cliente_id', $cliente->id)->first();
         $this->assertNotNull($pagoCta, 'Debe existir un registro en PagoCtacte para Esteban Quito');

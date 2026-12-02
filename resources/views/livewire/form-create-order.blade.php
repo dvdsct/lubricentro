@@ -373,26 +373,18 @@
 
                 </div>
 
+                @error('stock')
+                    <div class="alert alert-danger mx-3 mb-2" role="alert">{{ $message }}</div>
+                @enderror
 
                 <!-- FOOTER DEL MODAL -->
                 <div class="modal-footer justify-content-between pb-4">
                     <button type="button" class="btn btn-default" wire:click='closeModal'>Cancelar</button>
-                    <button type="button" class="btn btn-primary" wire:click='addTurno'>Guardar</button>
+                    <button type="button" class="btn btn-primary" wire:click='addTurno' wire:loading.attr="disabled" wire:target="addTurno">Guardar</button>
                 </div>
             </div>
         </div>
 
-        @script
-        <script>
-            $wire.on('nonstock', (event) => {
-                Swal.fire({
-                    icon: "error",
-                    title: "Oops...",
-                    text: "La cantidad ingresada supera a el Stock actual!",
-                });
-            });
-        </script>
-        @endscript
         @script
 
         <script>

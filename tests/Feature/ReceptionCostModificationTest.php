@@ -115,11 +115,11 @@ class ReceptionCostModificationTest extends TestCase
             ->call('procesarRecepcion')
             ->assertHasNoErrors();
 
-        // 1. Producto actualizado con nuevo costo y precio con 60% margen
+        // 1. Producto actualizado con el nuevo costo y un recargo del 260%.
         $producto->refresh();
         $this->assertEquals(5500.00, floatval($producto->costo));
-        $precioEsperado = 5500.00 + (5500.00 * 0.60); // 8800.00
-        $this->assertEquals($precioEsperado, floatval($producto->precio_venta));
+        $this->assertEquals(19800.00, floatval($producto->precio_venta));
+        $this->assertEquals(19800.00, floatval($producto->precio_presupuesto));
 
         // 2. PedidoProveedorItem actualizado con nuevo costo
         $ppi->refresh();

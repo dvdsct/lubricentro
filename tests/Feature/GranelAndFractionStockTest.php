@@ -3,17 +3,23 @@
 namespace Tests\Feature;
 
 use App\Livewire\AddProducts;
+use App\Livewire\FormCreateOrder;
 use App\Livewire\PreviewStock;
 use App\Livewire\ViewTurnos;
+use App\Models\Caja;
+use App\Models\Cajero;
 use App\Models\Cliente;
 use App\Models\Item;
 use App\Models\ItemsXOrden;
 use App\Models\Orden;
 use App\Models\Perfil;
 use App\Models\Persona;
+use App\Models\Presupuesto;
+use App\Models\PresupuestoItem;
 use App\Models\Producto;
 use App\Models\Stock;
 use App\Models\StockMovement;
+use App\Models\Sucursal;
 use App\Models\User;
 use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -153,6 +159,64 @@ class GranelAndFractionStockTest extends TestCase
 
         // Stock 46.5 - 4.25 = 42.25
         $this->assertEquals(42.25, floatval($stockGranel->fresh()->cantidad));
+    }
+
+    public function test_order_from_quote_requires_enough_stock_for_all_lines_at_its_branch(): void
+    {
+        [$user, $cliente, $granel, $stockGranel] = $this->setupEnvironment();
+        $sucursal = Sucursal::create(['nombre_sucursal' => 'Otra sucursal', 'estado' => '1']);
+        $cajero = new Cajero();
+        $cajero->perfil_id = $cliente->perfil_id;
+        $cajero->sucursal_id = $sucursal->id;
+        $cajero->save();
+        Caja::create(['cajero_id' => $cajero->id, 'sucursal_id' => $sucursal->id, 'estado' => '1']);
+
+        $presupuesto = Presupuesto::create(['cliente_id' => $cliente->id, 'estado' => '2']);
+        foreach (['0.2', '0.1'] as $cantidad) {
+            $linea = PresupuestoItem::create([
+                'producto_id' => $granel->id,
+                'precio' => $granel->precio_venta,
+                'cantidad' => $cantidad,
+                'estado' => '2',
+            ]);
+            $presupuesto->itemspres()->attach($linea->id, ['estado' => '1']);
+        }
+
+        $form = Livewire::actingAs($user)->test(FormCreateOrder::class, ['fecha' => today()->toDateString()])
+            ->call('dePresupuesto', $presupuesto->id)
+            ->call('addTurno')
+            ->assertHasErrors('stock')
+            ->assertSee('Stock insuficiente para 10W40 TOTAL GRANEL')
+            ->assertSet('modal', true);
+
+        $this->assertDatabaseMissing('stocks', ['sucursal_id' => $sucursal->id, 'producto_id' => $granel->id]);
+
+        $stock = Stock::create([
+            'sucursal_id' => $sucursal->id,
+            'producto_id' => $granel->id,
+            'cantidad' => 0.2,
+            'cantidad_num' => 0.2,
+            'estado' => '1',
+        ]);
+
+        $form->call('addTurno')->assertHasErrors('stock')->assertNotDispatched('added-turn');
+
+        $this->assertDatabaseMissing('ordens', ['sucursal_id' => $sucursal->id]);
+        $this->assertDatabaseCount('items', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+        $this->assertEquals(0.2, $stock->refresh()->cantidad);
+        $this->assertSame('2', $presupuesto->refresh()->estado);
+
+        $stock->update(['cantidad' => 0.3, 'cantidad_num' => 0.3]);
+
+        $form->call('addTurno')->assertHasNoErrors()->assertDispatched('added-turn')->assertRedirect();
+
+        $orden = Orden::where('sucursal_id', $sucursal->id)->sole();
+        $this->assertCount(2, $orden->items);
+        $this->assertDatabaseCount('stock_movements', 2);
+        $this->assertEquals(0, $stock->refresh()->cantidad);
+        $this->assertEquals(50, $stockGranel->refresh()->cantidad);
+        $this->assertSame('4', $presupuesto->refresh()->estado);
     }
 
     public function test_can_fraction_tambor_to_granel_via_stock_service(): void

@@ -54,12 +54,13 @@ class StockService
                 $row = Stock::where('id', $row->id)->lockForUpdate()->first();
             }
 
-            $nuevo = floatval($row->cantidad) + floatval($delta);
+            $anterior = floatval($row->cantidad);
+            // Evita saldos negativos por errores de redondeo de punto flotante.
+            $nuevo = round($anterior + floatval($delta), 12);
             if ($nuevo < 0.0) {
                 return false;
             }
 
-            $anterior = floatval($row->cantidad);
             $row->update([
                 'cantidad' => $nuevo,
                 'cantidad_num' => $nuevo,

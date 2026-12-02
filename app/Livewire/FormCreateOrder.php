@@ -15,14 +15,14 @@ use App\Models\Item;
 use App\Models\ItemsXOrden;
 use App\Models\Orden;
 use App\Models\Presupuesto;
-use App\Models\Producto;
 use App\Models\Servicio;
-use App\Models\Stock;
 use App\Models\Vehiculo;
 use App\Models\VehiculosXCliente;
 use App\Services\StockService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
@@ -56,7 +56,6 @@ class FormCreateOrder extends Component
     public $fechaSelected;
     public $horario;
     public $motivo;
-    public $producto;
     public $presupuesto;
 
     // del cliente
@@ -608,108 +607,77 @@ class FormCreateOrder extends Component
     public function addTurno()
     {
         $clientId = is_object($this->cliente) ? $this->cliente->id : $this->cliente;
-        if (is_object($this->vehiculo)) {
-            
-            $this->vehiculo = $this->vehiculo->id;
-        }
-        if ($this->btnLav == true) {
-            
-            
+        $vehiculoId = is_object($this->vehiculo) ? $this->vehiculo->id : $this->vehiculo;
+        $sucursalId = $this->caja->first()?->sucursal_id ?? Caja::first()?->sucursal_id ?? 1;
+        $stockService = app(StockService::class);
 
-            $sucursalId = optional($this->caja->first())->sucursal_id ?? optional(Caja::first())->sucursal_id ?? 1;
-            $this->orden = Orden::create([
+        $this->orden = DB::transaction(function () use ($clientId, $vehiculoId, $sucursalId, $stockService) {
+            $presupuesto = $this->presupuesto;
+            $items = [];
 
-                'cliente_id' => $clientId,
-                'vehiculo_id' => $this->vehiculo,
-                'sucursal_id' => $sucursalId,
-                'motivo' => '1',
-                'horario' => $this->horario,
-                'fecha_turno' => $this->fecha,
-                'estado' => '1'
-            ]);
-        } else {
-            $sucursalId = optional($this->caja->first())->sucursal_id ?? optional(Caja::first())->sucursal_id ?? 1;
-            $this->orden = Orden::create([
+            foreach ($presupuesto?->itemspres()->with('productos')->get() ?? [] as $linea) {
+                $producto = $linea->productos;
+                $cantidad = (float) $linea->cantidad;
 
-                'cliente_id' => $clientId,
-                'vehiculo_id' => $this->vehiculo,
-                'motivo' => '2',
-                'sucursal_id' => $sucursalId,
-
-                'horario' => $this->horario,
-                'fecha_turno' => $this->fecha,
-                'estado' => '1'
-            ]);
-        }
-
-        $this->vehiculo = Vehiculo::find($this->vehiculo);
-
-
-        // __________________________________________________________
-        //____________________ PRESUPUESTO___________________________
-        // __________________________________________________________
-        if ($this->presupuesto != null) {
-
-            foreach ($this->presupuesto->itemspres as $i) {
-
-
-                $p = $i->producto_id;
-                $this->producto = Producto::find($p);
-                $stockService = app(StockService::class);
-
-                $pst = floatval($this->producto->precio_venta) * floatval($i->cantidad);
-
-                // Permitir si es provisional aunque no tenga stock
-                if (!$this->producto->es_provisional) {
-                    $sucursalId = 1; // Usar sucursal por defecto
-                    $availableStock = $stockService->getAvailableStock($sucursalId, $this->producto->id);
-                    if ($availableStock < floatval($i->cantidad)) {
-                        $this->orden->update([
-                            'estado' => '555'
-                        ]);
-                        return  $this->dispatch('nonstock');
-                    }
+                if (!$producto->es_provisional && $cantidad <= 0) {
+                    throw ValidationException::withMessages([
+                        'stock' => "Ingresá una cantidad mayor a cero para {$producto->descripcion} en el presupuesto.",
+                    ]);
                 }
 
-                $iO = Item::create([
-                    'producto_id' => $this->producto->id,
-                    'precio' => $i->precio_venta,
-                    'cantidad' => $i->cantidad,
-                    'subtotal' => $pst,
+                $item = Item::create([
+                    'producto_id' => $producto->id,
+                    'precio' => $linea->precio_venta,
+                    'cantidad' => $linea->cantidad,
+                    'subtotal' => (float) $producto->precio_venta * $cantidad,
                     'estado' => '2',
                 ]);
+                $items[] = $item;
 
-                ItemsXOrden::create([
-                    'item_id' => $iO->id,
-                    'orden_id' => $this->orden->id,
-                    'estado' => '1',
+                if ($producto->es_provisional) {
+                    continue;
+                }
+
+                $stock = $stockService->adjustStock($sucursalId, $producto->id, -$cantidad, [
+                    'motivo' => 'Asignación de turno desde presupuesto',
+                    'operacion' => 'Carga en orden',
+                    'referencia_type' => 'Item',
+                    'referencia_id' => $item->id,
+                    'user_id' => Auth::id(),
+                    'precio_unitario' => $linea->precio_venta,
                 ]);
 
-                // Descontar stock inmediatamente al asignar el turno desde presupuesto
-                if (!$this->producto->es_provisional) {
-                    $stockSucursal = $this->orden->sucursal_id ?: 1;
-                    $stockService->adjustStock($stockSucursal, $this->producto->id, -abs(floatval($i->cantidad)), [
-                        'motivo' => 'Asignación de turno desde presupuesto',
-                        'operacion' => 'Carga en orden',
-                        'referencia_type' => 'Item',
-                        'referencia_id' => $iO->id,
-                        'user_id' => Auth::id(),
-                        'precio_unitario' => $i->precio_venta,
+                if ($stock === false) {
+                    throw ValidationException::withMessages([
+                        'stock' => "Stock insuficiente para {$producto->descripcion} en esta sucursal. No se generó la orden.",
                     ]);
                 }
             }
-            $this->orden->update([
-                'estado' => '1'
-            ]);
-            $this->presupuesto->update([
-                'estado' => '4'
-            ]);
-        }
-        // END PRESUPUESTO
 
+            $orden = Orden::create([
+                'cliente_id' => $clientId,
+                'vehiculo_id' => $vehiculoId,
+                'sucursal_id' => $sucursalId,
+                'motivo' => $this->btnLav ? '1' : '2',
+                'horario' => $this->horario,
+                'fecha_turno' => $this->fecha,
+                'estado' => '1',
+            ]);
+
+            foreach ($items as $item) {
+                ItemsXOrden::create([
+                    'item_id' => $item->id,
+                    'orden_id' => $orden->id,
+                    'estado' => '1',
+                ]);
+            }
+
+            $presupuesto?->update(['estado' => '4']);
+
+            return $orden;
+        }, 3);
 
         $this->dispatch('added-turn');
-        $this->formperson == false;
         $this->closeModal();
         redirect('ordenes/' . $this->orden->id);
     }
@@ -809,7 +777,9 @@ class FormCreateOrder extends Component
             's_btnLub',
             'btnLav',
             's_btnLav',
+            'presupuesto',
         );
+        $this->resetValidation('stock');
         $this->vehiculos = [];
         $this->modal = false;
         $this->formperson = false;
