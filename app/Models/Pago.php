@@ -26,6 +26,16 @@ class Pago extends Model
         'in_out',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Pago $pago): void {
+            if (array_key_exists('registrado_por_user_id', $pago->getAttributes())
+                && !$pago->getConnection()->getSchemaBuilder()->hasColumn($pago->getTable(), 'registrado_por_user_id')) {
+                unset($pago->registrado_por_user_id);
+            }
+        });
+    }
+
     public function registradoPor()
     {
         return $this->belongsTo(User::class, 'registrado_por_user_id');
