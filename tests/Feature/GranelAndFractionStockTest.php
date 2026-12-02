@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class GranelAndFractionStockTest extends TestCase
@@ -164,6 +165,8 @@ class GranelAndFractionStockTest extends TestCase
     public function test_order_from_quote_requires_enough_stock_for_all_lines_at_its_branch(): void
     {
         [$user, $cliente, $granel, $stockGranel] = $this->setupEnvironment();
+        $vendedor = User::factory()->create(['name' => 'Vendedor del presupuesto']);
+        $vendedor->assignRole(Role::firstOrCreate(['name' => 'vendedor', 'guard_name' => 'web']));
         $sucursal = Sucursal::create(['nombre_sucursal' => 'Otra sucursal', 'estado' => '1']);
         $cajero = new Cajero();
         $cajero->perfil_id = $cliente->perfil_id;
@@ -184,6 +187,7 @@ class GranelAndFractionStockTest extends TestCase
 
         $form = Livewire::actingAs($user)->test(FormCreateOrder::class, ['fecha' => today()->toDateString()])
             ->call('dePresupuesto', $presupuesto->id)
+            ->set('vendedorId', $vendedor->id)
             ->call('addTurno')
             ->assertHasErrors('stock')
             ->assertSee('Stock insuficiente para 10W40 TOTAL GRANEL')
@@ -212,6 +216,7 @@ class GranelAndFractionStockTest extends TestCase
         $form->call('addTurno')->assertHasNoErrors()->assertDispatched('added-turn')->assertRedirect();
 
         $orden = Orden::where('sucursal_id', $sucursal->id)->sole();
+        $this->assertSame($vendedor->id, $orden->vendedor_user_id);
         $this->assertCount(2, $orden->items);
         $this->assertDatabaseCount('stock_movements', 2);
         $this->assertEquals(0, $stock->refresh()->cantidad);

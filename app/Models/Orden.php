@@ -18,6 +18,7 @@ class Orden extends Model
         'estado' ,
         'sucursal_id',
         'fecha_turno',
+        'vendedor_user_id',
     ];
 
     protected $table = 'ordens';
@@ -31,6 +32,12 @@ class Orden extends Model
     {
         return $this->belongsTo(Empleado::class, 'empleado_id');
     }
+
+    public function vendedor()
+    {
+        return $this->belongsTo(User::class, 'vendedor_user_id');
+    }
+
 
     public function vehiculos()
     {

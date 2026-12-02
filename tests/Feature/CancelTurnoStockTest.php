@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class CancelTurnoStockTest extends TestCase
@@ -185,6 +186,7 @@ class CancelTurnoStockTest extends TestCase
     public function test_crear_turno_desde_presupuesto_descuenta_stock_y_al_cancelar_lo_restaura(): void
     {
         [$user, $producto, $stock, $ordenOriginal] = $this->createSampleOrderWithStock();
+        $user->assignRole(Role::firstOrCreate(['name' => 'vendedor', 'guard_name' => 'web']));
         // Fijamos el stock en 1 como en el caso real
         $stock->update(['cantidad' => 1, 'cantidad_num' => 1]);
 
@@ -214,6 +216,8 @@ class CancelTurnoStockTest extends TestCase
 
         // Al crear el turno desde presupuesto en FormCreateOrder
         $component = Livewire::test(\App\Livewire\FormCreateOrder::class, ['fecha' => now()->format('Y-m-d')])
+            ->call('openModal')
+            ->assertSet('vendedorId', $user->id)
             ->set('cliente', $cliente->id)
             ->set('presupuesto', $presupuesto)
             ->call('addTurno');

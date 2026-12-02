@@ -38,7 +38,7 @@ class OrdenController extends Controller
      */
     public function show(string $id)
     {
-        $orden = Orden::find($id);
+        $orden = Orden::with(['clientes', 'vendedor'])->findOrFail($id);
         $cliente = $orden->clientes;
         return view('Lubricentro.Ordenes.show',[
 

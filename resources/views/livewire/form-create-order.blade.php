@@ -57,6 +57,19 @@
                         </div>
                     </div>
 
+                    <div class="form-group px-3 mt-3">
+                        <label for="orden-vendedor">Vendedor</label>
+                        <select id="orden-vendedor" wire:model="vendedorId" class="form-control @error('vendedorId') is-invalid @enderror" required>
+                            <option value="">{{ $vendedores->isEmpty() ? 'No hay usuarios con rol vendedor' : 'Seleccionar vendedor' }}</option>
+                            @foreach ($vendedores as $vendedor)
+                                <option value="{{ $vendedor->id }}">{{ $vendedor->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('vendedorId')
+                            <div class="invalid-feedback" role="alert">{{ $message }}</div>
+                        @enderror
+                    </div>
+
                     <!-- LISTADO DESPLEGABLE DE CLIENTES  -->
 
                     @if ($formperson == false)

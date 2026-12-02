@@ -4,6 +4,7 @@
 
 @section('content_header')
     <h1> <strong> NUEVA ORDEN </strong> </h1>
+    <p class="mb-0"><strong>Vendedor:</strong> {{ $orden->vendedor?->name ?? 'Sin asignar' }}</p>
 @stop
 
 @section('content')

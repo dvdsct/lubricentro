@@ -16,10 +16,12 @@ use App\Models\ItemsXOrden;
 use App\Models\Orden;
 use App\Models\Presupuesto;
 use App\Models\Servicio;
+use App\Models\User;
 use App\Models\Vehiculo;
 use App\Models\VehiculosXCliente;
 use App\Services\StockService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -51,12 +53,13 @@ class FormCreateOrder extends Component
     public $cliente;
     public $orden;
     public $servicio;
-    public $vehiculos;
+    public $vehiculos = [];
     public $fecha;
     public $fechaSelected;
     public $horario;
     public $motivo;
     public $presupuesto;
+    public $vendedorId;
 
     // del cliente
     public $persona;
@@ -606,12 +609,22 @@ class FormCreateOrder extends Component
 
     public function addTurno()
     {
+        $this->validate(['vendedorId' => 'required|integer'], [
+            'vendedorId.required' => 'Seleccioná el vendedor de la orden.',
+            'vendedorId.integer' => 'Seleccioná un vendedor válido.',
+        ]);
+
+        $vendedor = $this->vendedores()->find($this->vendedorId);
+        if (!$vendedor) {
+            throw ValidationException::withMessages(['vendedorId' => 'Seleccioná un vendedor válido.']);
+        }
+
         $clientId = is_object($this->cliente) ? $this->cliente->id : $this->cliente;
         $vehiculoId = is_object($this->vehiculo) ? $this->vehiculo->id : $this->vehiculo;
         $sucursalId = $this->caja->first()?->sucursal_id ?? Caja::first()?->sucursal_id ?? 1;
         $stockService = app(StockService::class);
 
-        $this->orden = DB::transaction(function () use ($clientId, $vehiculoId, $sucursalId, $stockService) {
+        $this->orden = DB::transaction(function () use ($clientId, $vehiculoId, $sucursalId, $vendedor, $stockService) {
             $presupuesto = $this->presupuesto;
             $items = [];
 
@@ -658,6 +671,7 @@ class FormCreateOrder extends Component
                 'cliente_id' => $clientId,
                 'vehiculo_id' => $vehiculoId,
                 'sucursal_id' => $sucursalId,
+                'vendedor_user_id' => $vendedor->id,
                 'motivo' => $this->btnLav ? '1' : '2',
                 'horario' => $this->horario,
                 'fecha_turno' => $this->fecha,
@@ -711,6 +725,8 @@ class FormCreateOrder extends Component
             $this->modal = false;
         } else {
             $this->modal = true;
+            $this->vendedorId = Auth::user()?->hasRole('vendedor') ? Auth::id() : null;
+            $this->resetValidation('vendedorId');
         }
     }
 
@@ -778,8 +794,9 @@ class FormCreateOrder extends Component
             'btnLav',
             's_btnLav',
             'presupuesto',
+            'vendedorId',
         );
-        $this->resetValidation('stock');
+        $this->resetValidation(['stock', 'vendedorId']);
         $this->vehiculos = [];
         $this->modal = false;
         $this->formperson = false;
@@ -792,8 +809,17 @@ class FormCreateOrder extends Component
 
 
 
+    protected function vendedores(): Builder
+    {
+        return User::whereHas('roles', fn (Builder $roles) => $roles
+            ->where('name', 'vendedor')
+            ->where('guard_name', 'web'));
+    }
+
     public function render()
     {
-        return view('livewire.form-create-order');
+        return view('livewire.form-create-order', [
+            'vendedores' => $this->modal ? $this->vendedores()->orderBy('name')->get(['id', 'name']) : collect(),
+        ]);
     }
 }

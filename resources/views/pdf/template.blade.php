@@ -53,7 +53,7 @@
                 </td>
 
                 <td style="border: 1px solid black;">
-                    <p><strong>Vendedor:</strong> {{ $vendedor->name }}</p>
+                    <p><strong>Vendedor:</strong> {{ $orden->vendedor?->name ?? 'Sin asignar' }}</p>
                 </td>
 
                 <td style="border: 1px solid black;">

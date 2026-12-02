@@ -33,7 +33,8 @@ class PDFController extends Controller
         $orden = Orden::with([
             'items.productos',
             'clientes.perfiles.personas',
-            'vehiculos.modelos.marcas'
+            'vehiculos.modelos.marcas',
+            'vendedor',
         ])->find($id);
 
         if (!$orden) {
@@ -63,7 +64,6 @@ class PDFController extends Controller
 
         // Obtener datos del encargado de forma segura
         $encargado = optional(optional($orden->clientes)->perfiles)->personas;
-        $vendedor = Auth::user();
         $total = $items->sum('subtotal');
 
         // Cargar el logo como base64 para evitar problemas de carga
@@ -82,7 +82,6 @@ class PDFController extends Controller
             'fecha' => $fecha,
             'horario' => $horario,
             'encargado' => $encargado,
-            'vendedor' => $vendedor,
             'total' => $total,
             'logo' => $logo // Pasar el logo como base64
         ];
