@@ -130,6 +130,54 @@
                     @endif
                 </div>
             </div>
+
+            @if ($ordenes)
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h4 class="card-title m-0"><strong>Historial de órdenes</strong></h4>
+                    </div>
+                    @if ($ordenes->count())
+                        <div class="card-body table-responsive p-0">
+                            <table class="table table-hover m-0">
+                                <thead>
+                                    <tr>
+                                        <th>Orden</th>
+                                        <th>Fecha del turno</th>
+                                        <th>Patente</th>
+                                        <th>Sector</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($ordenes as $orden)
+                                        <tr wire:key="orden-cliente-{{ $orden->id }}">
+                                            <td><a href="{{ route('ordenes.show', $orden) }}">#{{ $orden->id }}</a></td>
+                                            <td>{{ $orden->fecha_turno ? \Carbon\Carbon::parse($orden->fecha_turno)->format('d/m/Y') : '—' }}</td>
+                                            <td>{{ $orden->vehiculos?->dominio ?? '—' }}</td>
+                                            <td>{{ $orden->motivo == '1' ? 'Lavadero' : 'Lubricentro' }}</td>
+                                            <td>{{ match ((string) $orden->estado) {
+                                                '1' => 'Pendiente',
+                                                '10' => 'Cuenta corriente',
+                                                '100' => 'Pagada',
+                                                '700' => 'Cancelada',
+                                                '555' => 'Anulada',
+                                                default => $orden->estado,
+                                            } }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @if ($ordenes->hasPages())
+                            <div class="card-footer">
+                                {{ $ordenes->links() }}
+                            </div>
+                        @endif
+                    @else
+                        <div class="card-body text-muted">Este cliente todavía no tiene órdenes.</div>
+                    @endif
+                </div>
+            @endif
         </div>
     </div>
 

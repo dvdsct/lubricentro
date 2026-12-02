@@ -6,9 +6,14 @@ use App\Models\Cliente;
 use App\Models\Perfil;
 use App\Models\Persona;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class ClientProfile extends Component
 {
+    use WithPagination;
+
+    protected $paginationTheme = 'bootstrap';
+
     public Cliente $cliente;
 
     public $showEditModal = false;
@@ -333,7 +338,15 @@ class ClientProfile extends Component
 
     public function render()
     {
-        return view('livewire.client-profile')
+        $ordenes = auth()->check()
+            ? $this->cliente->ordenes()
+                ->with('vehiculos:id,dominio')
+                ->latest()
+                ->orderByDesc('id')
+                ->paginate(10, pageName: 'paginaOrdenes')
+            : null;
+
+        return view('livewire.client-profile', ['ordenes' => $ordenes])
             ->layout('components.layouts.page', [
                 'title' => 'Perfil de Cliente - Rocket',
                 'header' => 'PERFIL DE CLIENTE',

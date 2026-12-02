@@ -1,5 +1,4 @@
 <div>
-    <!-- LISTA PRINCIPAL (BÚSQUEDA DE ÓRDENES) -->
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -27,7 +26,7 @@
                     </form>
                 </div>
 
-                @if ($orders != null && $orders->count())
+                @if ($clientes->count())
                     <div class="card-body table-responsive p-0">
                         <table class="table table-hover text-nowrap">
                             <thead>
@@ -37,22 +36,18 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($orders as $o)
-                                    <tr>
+                                @foreach ($clientes as $cliente)
+                                    <tr wire:key="cliente-{{ $cliente->id }}">
                                         <td class="align-middle">
                                             @php
-                                                $persona = optional(optional($o->clientes)->perfiles)->personas;
+                                                $persona = $cliente->perfiles?->personas;
                                                 $nombre = $persona->nombre ?? '';
                                                 $apellido = $persona->apellido ?? '';
                                             @endphp
                                             {{ trim($nombre . ' ' . $apellido) ?: '-' }}
                                         </td>
                                         <td class="align-middle">
-                                            @if ($o->cliente_id)
-                                                <a href="{{ route('clientes.perfil', $o->cliente_id) }}" class="btn btn-sm btn-primary">INFO</a>
-                                            @else
-                                                <button class="btn btn-sm btn-secondary" disabled>INFO</button>
-                                            @endif
+                                            <a href="{{ route('clientes.perfil', $cliente) }}" class="btn btn-sm btn-primary">INFO</a>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -60,7 +55,7 @@
                         </table>
                     </div>
                     <div class="card-footer clearfix">
-                        {{ $orders->links() }}
+                        {{ $clientes->links() }}
                     </div>
                 @else
                     <div class="card-body">
