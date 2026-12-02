@@ -255,6 +255,9 @@ class FormPago extends Component
     public function genPago($tipo)
     {
         if ($tipo == 'orden') {
+            abort_unless(Auth::user()?->canAny(['caja', 'adminCajas']), 403);
+            $this->resetValidation('orden');
+
             if (!$this->orden) {
                 $this->addError('orden', 'No hay una orden cargada para cobrar.');
                 $this->processing = false;
@@ -553,6 +556,8 @@ class FormPago extends Component
 
     public function pagarOrden()
     {
+        abort_unless(Auth::user()?->canAny(['caja', 'adminCajas']), 403);
+
         // Evitar doble ejecución en concurrencia o doble click
         if ($this->processing) {
             return;

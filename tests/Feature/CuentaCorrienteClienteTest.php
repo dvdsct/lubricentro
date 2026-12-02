@@ -18,6 +18,7 @@ use App\Models\Vehiculo;
 use Database\Seeders\LorenaCajeroSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class CuentaCorrienteClienteTest extends TestCase
@@ -64,6 +65,7 @@ class CuentaCorrienteClienteTest extends TestCase
         $this->seed(\Database\Seeders\TipoFacturaSeed::class);
         $this->seed(\Database\Seeders\PagosSeeder::class);
         $cajeroUser = User::where('email', 'lorena@test.com')->sole();
+        $cajeroUser->givePermissionTo(Permission::findOrCreate('caja', 'web'));
         $sucursal = Sucursal::sole();
         $persona = Persona::create([
             'nombre' => 'Esteban',

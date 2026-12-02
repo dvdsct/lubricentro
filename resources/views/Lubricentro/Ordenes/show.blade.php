@@ -19,10 +19,10 @@
 
         @livewire('about-vehicle',['orden' => $orden])
         @endif
-        @livewire('final-order',['orden' => $orden])
-        @can('caja')
+        @canany(['caja', 'adminCajas'])
         @livewire('form-pago',['orden' => $orden])
-        @endcan
+        @endcanany
+        @livewire('final-order',['orden' => $orden])
     </div>
 </div>
 <div class="row">

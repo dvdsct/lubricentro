@@ -1,4 +1,25 @@
 <div>
+    @if ($pagoDe === 'orden' && $orden && $orden->estado != 100)
+        @canany(['caja', 'adminCajas'])
+            <div class="row justify-content-end">
+                <div class="col-lg-8">
+                    <button type="button" class="small-box bg-success border-0 text-left w-100"
+                            wire:click="genPago('orden')" wire:loading.attr="disabled" wire:target="genPago">
+                        <span class="inner d-block">
+                            <span class="h3 font-weight-bold d-block mb-1">Cobrar</span>
+                            <span class="d-block">${{ $montoAPagar }}</span>
+                        </span>
+                        <span class="icon" aria-hidden="true"><i class="fas fa-cash-register"></i></span>
+                    </button>
+                </div>
+            </div>
+        @endcanany
+    @endif
+
+    @error('orden')
+        <div class="alert alert-warning" role="alert">{{ $message }}</div>
+    @enderror
+
     <!-- MODAL DE PAGAR FACTURA -->
     @if ($modal == true)
         <div class="modal fade show" id="modal-lg" style="display: block; background-color: rgba(0, 0, 0, 0.5);"

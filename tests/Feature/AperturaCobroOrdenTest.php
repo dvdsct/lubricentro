@@ -1,0 +1,82 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\FormPago;
+use App\Models\Cliente;
+use App\Models\Item;
+use App\Models\Orden;
+use App\Models\Perfil;
+use App\Models\Persona;
+use App\Models\Producto;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
+use Tests\TestCase;
+
+class AperturaCobroOrdenTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_administrador_de_caja_puede_abrir_el_cobro_de_una_orden_con_items(): void
+    {
+        $administrador = User::factory()->create();
+        $administrador->givePermissionTo(Permission::findOrCreate('adminCajas', 'web'));
+        $orden = $this->crearOrden();
+        $producto = Producto::create(['descripcion' => 'Filtro', 'precio_venta' => 1200]);
+        $item = Item::create([
+            'producto_id' => $producto->id,
+            'cantidad' => 1,
+            'precio' => 1200,
+            'subtotal' => 1200,
+            'estado' => '2',
+        ]);
+        $orden->items()->attach($item, ['estado' => '1']);
+
+        $this->actingAs($administrador)->get(route('ordenes.show', $orden))
+            ->assertOk()
+            ->assertSeeLivewire('form-pago')
+            ->assertSee('wire:click="genPago(\'orden\')"', false);
+
+        Livewire::test(FormPago::class, ['orden' => $orden])
+            ->call('genPago', 'orden')
+            ->assertHasNoErrors()
+            ->assertSet('modal', true)
+            ->assertSee('PAGAR FACTURA');
+
+        $this->assertDatabaseCount('pagos', 0);
+    }
+
+    public function test_el_cobro_muestra_un_aviso_visible_si_la_orden_esta_vacia(): void
+    {
+        $cajero = User::factory()->create();
+        $cajero->givePermissionTo(Permission::findOrCreate('caja', 'web'));
+
+        Livewire::actingAs($cajero)->test(FormPago::class, ['orden' => $this->crearOrden()])
+            ->call('genPago', 'orden')
+            ->assertSet('modal', false)
+            ->assertSee('La orden no tiene ítems para cobrar.');
+    }
+
+    public function test_la_orden_no_muestra_el_boton_si_el_usuario_no_puede_cobrar(): void
+    {
+        $usuario = User::factory()->create();
+        $orden = $this->crearOrden();
+
+        $this->actingAs($usuario)->get(route('ordenes.show', $orden))
+            ->assertOk()
+            ->assertDontSeeLivewire('form-pago');
+
+        Livewire::test(FormPago::class, ['orden' => $orden])->call('genPago', 'orden')->assertForbidden();
+    }
+
+    private function crearOrden(): Orden
+    {
+        $persona = Persona::create(['nombre' => 'Ana', 'apellido' => 'Paz', 'estado' => '1']);
+        $perfil = Perfil::create(['persona_id' => $persona->id]);
+        $cliente = Cliente::create(['perfil_id' => $perfil->id]);
+
+        return Orden::create(['cliente_id' => $cliente->id, 'motivo' => '2', 'estado' => '1']);
+    }
+}
