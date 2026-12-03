@@ -83,12 +83,17 @@ class ListaCajas extends Component
 
         if ($this->step == 2) {
             if ($this->caja) {
-                $this->caja->update([
+                $datosApertura = [
                     'monto_inicial' => $this->montoInicial,
                     'banco_id' => $this->bancoId,
-                    'abierta_por_user_id' => Auth::id(),
                     'estado' => '200',
-                ]);
+                ];
+
+                if ($this->caja->getConnection()->getSchemaBuilder()->hasColumn($this->caja->getTable(), 'abierta_por_user_id')) {
+                    $datosApertura['abierta_por_user_id'] = Auth::id();
+                }
+
+                $this->caja->update($datosApertura);
 
                 redirect('venta/' . $this->caja->id);
             }
