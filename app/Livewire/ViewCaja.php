@@ -106,9 +106,7 @@ class ViewCaja extends Component
     #[On('cierre-caja')]
     public function cerrarCaja($rendicion,$observaciones)
     {
-        // dd($observaciones);
-        $this->caja->update([
-
+        $datosCierre = [
             'monto_inicial' => $this->montoInicial,
 
             'gastos' => $this->gastos,
@@ -122,9 +120,14 @@ class ViewCaja extends Component
             'cuenta_corriente' => $this->pagosCtaCte,
 
             'observaciones' => $observaciones,
-            'cerrada_por_user_id' => Auth::id(),
             'estado' => '500',
-        ]);
+        ];
+
+        if ($this->caja->getConnection()->getSchemaBuilder()->hasColumn($this->caja->getTable(), 'cerrada_por_user_id')) {
+            $datosCierre['cerrada_por_user_id'] = Auth::id();
+        }
+
+        $this->caja->update($datosCierre);
         redirect('venta');
     }
 
