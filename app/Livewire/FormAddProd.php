@@ -46,6 +46,10 @@ class FormAddProd extends Component
 
     public function mount()
     {
+        if (Auth::user()->cannot('stock')) {
+            return;
+        }
+
         $this->proveedores = Proveedor::all();
         $this->categorias = CategoriaProducto::all();
         if (Auth::user()->hasRole('admin')) {
@@ -74,6 +78,7 @@ class FormAddProd extends Component
 
     public function applyStockCorrection()
     {
+        $this->authorize('stock');
         $sucursalId = 1;
         $this->validate([
             'stockMode' => 'required|in:ajustar,fijar',
@@ -181,7 +186,8 @@ class FormAddProd extends Component
                 'porcentaje',
                 'monto',
                 'formDes',
-                'tipoDes'
+                'tipoDes',
+                'es_provisional'
             );
             // Volver a valores por defecto
             $this->formProd = true;
@@ -196,7 +202,15 @@ class FormAddProd extends Component
     public function editProd(string $id)
     {
 
-        $this->producto = Producto::find($id);
+        abort_unless(Auth::user()->canAny(['stock', 'editar-precio-venta']), 403);
+        $this->resetValidation();
+        $this->producto = Producto::findOrFail($id);
+        $this->precioVenta = $this->producto->precio_venta;
+        if (Auth::user()->cannot('stock')) {
+            $this->modalProductos = true;
+            return;
+        }
+
         $sp = Stock::where('producto_id', $id)->get();
         $this->descripcion =  $this->producto->descripcion;
         $this->categoria =  $this->producto->categoria_producto_id;
@@ -204,7 +218,7 @@ class FormAddProd extends Component
         $this->cod_barra =  $this->producto->codigo_de_barras;
         $this->costo =  $this->producto->costo;
         $this->codigo =  $this->producto->codigo;
-        $this->precioVenta = $this->producto->precio_venta;
+        $this->es_provisional = (bool) $this->producto->es_provisional;
         $this->stock =  $sp->first()->cantidad;
         $this->stockActual = $this->stock;
         $this->stockPreview = $this->stockActual;
@@ -228,6 +242,19 @@ class FormAddProd extends Component
 
     public function saveproduct()
     {
+        if (Auth::user()->cannot('stock')) {
+            $this->authorize('editar-precio-venta');
+            abort_unless($this->producto instanceof Producto && $this->modalProductos, 403);
+            $this->validate([
+                'precioVenta' => ['required', 'numeric', 'decimal:0,3', 'min:0'],
+            ], [], ['precioVenta' => 'precio de venta']);
+
+            $this->producto->update(['precio_venta' => $this->precioVenta]);
+            $this->modalProductosOn();
+            $this->dispatch('precio-actualizado');
+            return;
+        }
+
         // Si el usuario ingresó costo pero dejó vacío el precio de venta, calcularlo automáticamente (costo + 260%)
         if ((is_null($this->precioVenta) || $this->precioVenta === '') && is_numeric($this->costo)) {
             $c = floatval($this->costo);
@@ -252,11 +279,9 @@ class FormAddProd extends Component
             'categoria_producto_id' => $this->categoria,
         ];
 
-        // Set provisional status
         if (auth()->user()->hasRole('admin')) {
-            $data['es_provisional'] = $this->es_provisional ?? false;
-        } else {
-            // For non-admin users, always set as provisional
+            $data['es_provisional'] = $this->es_provisional;
+        } elseif (!$this->producto) {
             $data['es_provisional'] = true;
         }
 

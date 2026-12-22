@@ -20,6 +20,16 @@
 
                     <div class="m-3">
 
+                        @cannot('stock')
+                            <h4 class="text-center mb-4">{{ $producto?->codigo }} {{ $producto?->descripcion }}</h4>
+                            <label for="precio-venta-caja">Precio de venta</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text">$</span></div>
+                                <input type="number" min="0" step="0.001" required id="precio-venta-caja"
+                                    class="form-control" wire:model="precioVenta" wire:keydown.enter.prevent="saveproduct">
+                            </div>
+                            @error('precioVenta') <small class="text-danger">{{ $message }}</small> @enderror
+                        @else
                         <div class="text-center form-group">
                             <h4 style="font-style: italic;"> {{ $producto->descripcion ?? '' }}</h4>
                         </div>
@@ -276,7 +286,7 @@
                                         Los productos provisionales no afectan al stock y son visibles solo para administradores.
                                     </small>
                                 </div>
-                            @else
+                            @elseif (!$producto)
                                 <div class="alert alert-info py-2">
                                     <i class="fas fa-info-circle"></i> Este producto será marcado como provisional.
                                 </div>
@@ -287,6 +297,7 @@
 
                         <!-- Espacio adicional para asegurar que el botón sea accesible -->
                         <div class="pt-4 pb-4"></div>
+                        @endcannot
 
                     </div>
                 </div>
@@ -297,7 +308,6 @@
                         <span wire:loading wire:target="saveproduct"><i class="fas fa-spinner fa-spin"></i> Guardando...</span>
                     </button>
                 </div>
-                </form>
             </div>
 
         </div>

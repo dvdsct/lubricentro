@@ -17,12 +17,6 @@ class LwProductos extends Component
     public $producto;
     public $query = '';
 
-    // public function mount(){
-
-    //     $this->list = Producto::all();
-
-    // }
-
     public function search()
     {
         $this->resetPage();
@@ -35,18 +29,15 @@ class LwProductos extends Component
         $this->resetPage();
     }
 
-    // #[On('added')]
-    // public function oo()
-    // {
-
-    //     $this->list = Producto::all();
-    //     // dd('here');
-    // }
-
-
+    #[On('precio-actualizado')]
+    public function precioActualizado()
+    {
+        session()->now('precio-actualizado', 'Precio de venta actualizado.');
+    }
 
     public function delProd(string $id)
     {
+        $this->authorize('stock');
 
         $item = Producto::find($id);
         $item->delete();

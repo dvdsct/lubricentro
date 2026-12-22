@@ -9,7 +9,9 @@
 @section('content')
 
 
-@livewire('form-add-prod')
+@canany(['stock', 'editar-precio-venta'])
+    @livewire('form-add-prod')
+@endcanany
 @livewire('lw-productos')
 
 
