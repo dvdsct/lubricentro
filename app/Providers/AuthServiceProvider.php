@@ -21,6 +21,10 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('ver-menu-productos', function ($user) {
+            return $user->hasRole('cajero') || $user->canAny(['stock', 'ver-productos']);
+        });
+
         Gate::define('ver-menu-general', function ($user) {
             return !$user->hasAnyRole(['mecánico', 'lavadero', 'maestranza', 'empleado']);
         });

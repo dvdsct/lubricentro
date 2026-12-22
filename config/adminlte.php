@@ -352,7 +352,7 @@ return [
             'text' => 'Productos',
             'url'  => 'productos',
             'icon' => 'fas fa-shopping-cart',
-            'can'  => 'stock',
+            'can'  => 'ver-menu-productos',
         ],
         [
             'text' => 'Cuenta Corriente',
